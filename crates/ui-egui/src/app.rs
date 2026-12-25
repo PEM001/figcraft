@@ -122,8 +122,20 @@ impl FigApp {
             let mirrored = self.ui.mirrored;
             ctx.all_styles_mut(|s| s.right_to_left = mirrored);
         }
-        // Screen-reader and bidi language of the UI (fork E17).
-        ctx.set_language(i18n::current().map(|l| l.code.to_string()));
+        // Screen-reader and bidi language of the UI (fork E17). This setup runs on every
+        // pointer frame, so avoid rebuilding the language output when it has not changed.
+        let language = i18n::current().map(|l| l.code.to_string());
+        let language_id = egui::Id::unique("figcraft_viewport_language");
+        let language_changed = ctx.data_mut(|d| {
+            let changed = d.get_temp::<Option<String>>(language_id).as_ref() != Some(&language);
+            if changed {
+                d.insert_temp(language_id, language.clone());
+            }
+            changed
+        });
+        if language_changed {
+            ctx.set_language(language);
+        }
         if !self.fonts_installed {
             // A double-click's window is the platform's (0.5 s, Windows' default), not egui's
             // stricter 0.3 s: a double-click the OS takes must enter a shape's points too.
