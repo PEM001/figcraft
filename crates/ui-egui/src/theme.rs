@@ -513,6 +513,12 @@ fn tokens_id() -> egui::Id {
     egui::Id::unique("figcraft_tokens")
 }
 
+/// The theme and motion setting last installed on this viewport. Keeping this separately from
+/// the temporary token id matters: scoped dark popovers replace tokens while they are drawn.
+fn applied_theme_id() -> egui::Id {
+    egui::Id::unique("figcraft_applied_theme")
+}
+
 /// egui's default for how long hover fades and openings animate.
 const ANIMATION_TIME: f32 = 0.2;
 
@@ -524,7 +530,21 @@ pub fn apply(ctx: &Context, t: Tokens) {
 /// [`apply`], with egui's own animations (hover fades, openings, smooth scrolling to a target) off
 /// when the system or the preferences ask for reduced motion. Prototype transitions still play.
 pub fn apply_with(ctx: &Context, t: Tokens, reduce_motion: bool) {
-    ctx.data_mut(|d| d.insert_temp(tokens_id(), t));
+    // viewport_setup runs for every UI frame. Rebuilding egui Visuals and mutating its global
+    // Style on every pointer move is needless: these only change when the theme, accent or
+    // reduced-motion preference changes. Keep tokens available to widgets, but skip reinstalling
+    // an unchanged theme.
+    let unchanged = ctx.data_mut(|d| {
+        let unchanged = d.get_temp::<(Tokens, bool)>(applied_theme_id()) == Some((t, reduce_motion));
+        d.insert_temp(tokens_id(), t);
+        if !unchanged {
+            d.insert_temp(applied_theme_id(), (t, reduce_motion));
+        }
+        unchanged
+    });
+    if unchanged {
+        return;
+    }
     ctx.set_visuals(visuals(t));
     ctx.global_style_mut(|s| {
         s.spacing.item_spacing = egui::vec2(8.0, 6.0);
