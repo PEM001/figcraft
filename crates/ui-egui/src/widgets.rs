@@ -105,7 +105,12 @@ impl Edit {
 /// The nudge amounts the arrow keys step pixel fields by (plain, with Shift): the preferences'
 /// small and big nudge. Set once a frame.
 pub fn set_nudge(ctx: &egui::Context, small: f64, big: f64) {
-    ctx.data_mut(|d| d.insert_temp(Id::unique("field_nudge"), (small, big)));
+    let id = Id::unique("field_nudge");
+    ctx.data_mut(|d| {
+        if d.get_temp::<(f64, f64)>(id) != Some((small, big)) {
+            d.insert_temp(id, (small, big));
+        }
+    });
 }
 
 /// What an arrow key (with Shift: `.1`) and a pixel of scrubbing step a field by: a field in
