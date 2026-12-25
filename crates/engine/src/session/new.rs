@@ -63,6 +63,11 @@ impl Session {
     /// file nothing was done to yet (the one the app opened with, made before the theme was
     /// known) takes the theme's page colour; later changes of theme leave existing pages alone.
     pub fn set_ui_dark(&mut self, dark: bool) {
+        // This is called during every viewport setup. Do not even rewrite the stored state
+        // when the interface theme is unchanged.
+        if self.ui_dark == Some(dark) {
+            return;
+        }
         if self.ui_dark.replace(dark).is_some() || !dark {
             return;
         }
