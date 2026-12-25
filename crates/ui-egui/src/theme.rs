@@ -513,6 +513,31 @@ fn tokens_id() -> egui::Id {
     egui::Id::unique("figcraft_tokens")
 }
 
+/// Cache the derived tokens for the current viewport's theme and accent preferences.
+/// Accent derivation performs several contrast searches, so doing it on every pointer frame
+/// wastes CPU even though these preferences almost never change.
+fn preference_tokens_id() -> egui::Id {
+    egui::Id::unique("figcraft_preference_tokens")
+}
+
+pub fn preference_tokens(ctx: &Context, dark: bool, accent: &str, tool_foreground: &str) -> Tokens {
+    if let Some(tokens) = ctx.data(|d| {
+        d.get_temp::<(bool, String, String, Tokens)>(preference_tokens_id()).and_then(|(was_dark, old_accent, old_foreground, tokens)| {
+            (was_dark == dark && old_accent == accent && old_foreground == tool_foreground).then_some(tokens)
+        })
+    }) {
+        return tokens;
+    }
+
+    let base = if dark { Tokens::dark() } else { Tokens::light() };
+    let mut tokens = base.with_accent(accent_color(accent));
+    if !tool_foreground.is_empty() {
+        tokens.tool_foreground = accent_color(tool_foreground);
+    }
+    ctx.data_mut(|d| d.insert_temp(preference_tokens_id(), (dark, accent.to_owned(), tool_foreground.to_owned(), tokens)));
+    tokens
+}
+
 /// The theme and motion setting last installed on this viewport. Keeping this separately from
 /// the temporary token id matters: scoped dark popovers replace tokens while they are drawn.
 fn applied_theme_id() -> egui::Id {
@@ -899,6 +924,24 @@ pub fn doc_c32(ctx: &Context, c: figcraft_color::Color) -> Color32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preference_tokens_are_cached_until_theme_or_accent_preferences_change() {
+        let ctx = Context::default();
+        let first = preference_tokens(&ctx, false, "#0D99FF", "");
+        let same = preference_tokens(&ctx, false, "#0D99FF", "");
+        assert_eq!(first, same);
+        assert_eq!(
+            ctx.data(|d| d.get_temp::<(bool, String, String, Tokens)>(preference_tokens_id())),
+            Some((false, "#0D99FF".into(), "".into(), first))
+        );
+
+        let dark = preference_tokens(&ctx, true, "#0D99FF", "");
+        assert!(dark.dark);
+        let foreground = preference_tokens(&ctx, true, "#0D99FF", "#FF0000");
+        assert_eq!(foreground.tool_foreground, accent_color("#FF0000"));
+        assert_ne!(dark.tool_foreground, foreground.tool_foreground);
+    }
 
     #[test]
     fn apply_with_tracks_the_installed_theme_and_motion_setting() {
