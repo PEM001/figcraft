@@ -901,6 +901,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn apply_with_tracks_the_installed_theme_and_motion_setting() {
+        let ctx = Context::default();
+        let dark = Tokens::dark().with_accent(Color32::from_rgb(0x0D, 0x99, 0xFF));
+        apply_with(&ctx, dark, true);
+        assert_eq!(ctx.data(|d| d.get_temp::<(Tokens, bool)>(applied_theme_id())), Some((dark, true)));
+        assert_eq!(Tokens::get(&ctx), dark);
+
+        // A motion-preference change must invalidate the installed-style cache even when the
+        // colours are unchanged.
+        apply_with(&ctx, dark, false);
+        assert_eq!(ctx.data(|d| d.get_temp::<(Tokens, bool)>(applied_theme_id())), Some((dark, false)));
+        assert_eq!(Tokens::get(&ctx), dark);
+    }
+
+    #[test]
     fn canvas_overlays_take_the_green_that_stands_out_on_the_page() {
         let ctx = Context::default();
         assert_eq!(canvas_accent(&ctx), ACCENT, "before any page shows");
