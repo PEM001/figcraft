@@ -523,7 +523,7 @@ fn preference_tokens_id() -> egui::Id {
 pub fn preference_tokens(ctx: &Context, dark: bool, accent: &str, tool_foreground: &str) -> Tokens {
     if let Some(tokens) = ctx.data(|d| {
         d.get_temp::<(bool, String, String, Tokens)>(preference_tokens_id()).and_then(|(was_dark, old_accent, old_foreground, tokens)| {
-            (was_dark == dark && old_accent == accent && old_foreground == tool_foreground).then_some(tokens)
+            (was_dark == dark && old_accent.as_str() == accent && old_foreground.as_str() == tool_foreground).then_some(tokens)
         })
     }) {
         return tokens;
