@@ -14,7 +14,12 @@ fn pref_id() -> Id {
 
 /// Whether the wheel steps focused fields (the preference). Set once a frame.
 pub fn set_on(ctx: &egui::Context, on: bool) {
-    ctx.data_mut(|d| d.insert_temp(pref_id(), on));
+    let id = pref_id();
+    ctx.data_mut(|d| {
+        if d.get_temp::<bool>(id) != Some(on) {
+            d.insert_temp(id, on);
+        }
+    });
 }
 
 /// What the scroll this frame steps the focused field `id` under the pointer by: `small` a notch
