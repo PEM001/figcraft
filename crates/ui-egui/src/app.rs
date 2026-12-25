@@ -170,11 +170,7 @@ impl FigApp {
         self.ui.dark = dark;
         // New files take the theme's page colour (existing pages keep theirs).
         self.session.set_ui_dark(dark);
-        let tokens = if dark { theme::Tokens::dark() } else { theme::Tokens::light() };
-        let mut tokens = tokens.with_accent(theme::accent_color(&self.session.prefs.accent));
-        if !self.session.prefs.tool_foreground.is_empty() {
-            tokens.tool_foreground = theme::accent_color(&self.session.prefs.tool_foreground);
-        }
+        let tokens = theme::preference_tokens(ctx, dark, &self.session.prefs.accent, &self.session.prefs.tool_foreground);
         theme::apply_with(ctx, tokens, self.reduce_motion());
         if self.worker.is_none() {
             self.worker = Some(render_worker::Worker::new(ctx.clone()));
